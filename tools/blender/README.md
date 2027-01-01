@@ -25,6 +25,12 @@ Godot --headless --path . -- --smoke            # ends with one "model ..." line
 Godot --path . -- --shot models.png models      # primitives on the left, Blender models on the right
 ```
 
+Close-up of one model (Cycles on the CPU, a few seconds):
+
+```bash
+python tools/blender/preview.py assets/models/skin_stitched.glb closeup.png
+```
+
 ## Conventions
 
 - 1 unit = 1 m, the same as Godot.

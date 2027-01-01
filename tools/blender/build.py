@@ -15,6 +15,7 @@ import sys
 
 import bpy  # first: bmesh is only importable once bpy is loaded
 import bmesh
+from mathutils import Matrix
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models")
 
@@ -58,13 +59,18 @@ def _obj(name, bm, hexcol):
 	return ob
 
 
-def box(name, w, h, d, hexcol, x=0.0, y=0.0, z=0.0, bevel=0.0):
-	"""Box of width w (x), height h (y) and depth d (z), centred on (x, y, z). Optional flat bevel."""
+def box(name, w, h, d, hexcol, x=0.0, y=0.0, z=0.0, bevel=0.0, tilt=0.0, turn=0.0):
+	"""Box of width w (x), height h (y) and depth d (z), centred on (x, y, z). Optional flat bevel.
+	tilt turns it about its own x axis (positive lifts its front), turn about its own up axis (radians)."""
 	bm = bmesh.new()
 	bmesh.ops.create_cube(bm, size=1.0)
 	bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
 	if bevel > 0:
 		bmesh.ops.bevel(bm, geom=bm.verts[:] + bm.edges[:], offset=bevel, segments=1, affect="EDGES")
+	if tilt:
+		bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(-tilt, 3, "X"), verts=bm.verts)
+	if turn:
+		bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(turn, 3, "Z"), verts=bm.verts)
 	bmesh.ops.translate(bm, vec=_bl(x, y, z), verts=bm.verts)
 	return _obj(name, bm, hexcol)
 
@@ -144,7 +150,69 @@ def grunt():
 	box("rl", 0.3, 0.7, 0.3, legs, -0.25, 0.35, 0, bevel=0.04)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt}
+def skin_rubber():
+	"""Floor drop of the rubber skin (view.gd mk_item "skin": slab 0.8 x 0.06 x 0.6 at y 0.4).
+	A folded pink sheet: fold along the back, one front corner curling up, a small valve."""
+	pink, dark = "e060a0", "b04080"
+	parts = [
+		box("pad", 0.8, 0.06, 0.56, pink, 0, 0.4, 0.02, bevel=0.02),
+		box("fold", 0.8, 0.07, 0.08, dark, 0, 0.4, -0.26, bevel=0.03),
+		lathe("valve", [(0.045, 0.0), (0.045, 0.025), (0.022, 0.025), (0.022, 0.08), (0.035, 0.08), (0.035, 0.1)], dark, -0.27, 0.43, 0.17, segments=8),
+	]
+	parts.append(box("flap", 0.22, 0.03, 0.18, pink, 0.28, 0.46, 0.22, bevel=0.01, tilt=0.35))  # curled front corner
+	join("skin_rubber", parts)
+
+
+def skin_stitched():
+	"""Floor drop of the stitched skin: a folded sheet split into flesh patches by two straight seams,
+	plus a small square patch, all held by dark X stitches, with a loose thread over the front edge."""
+	thread, seam = "2a1a10", "6a4430"
+	top = 0.43  # the pad's top face
+	parts = [
+		box("pad", 0.8, 0.06, 0.56, "b08a6a", 0, 0.4, 0.02, bevel=0.02),
+		box("fold", 0.8, 0.07, 0.08, "8a6a50", 0, 0.4, -0.26, bevel=0.03),
+		box("patch_a", 0.36, 0.012, 0.25, "c99878", -0.2, top + 0.006, 0.145, bevel=0.004),
+		box("patch_b", 0.36, 0.012, 0.22, "946a50", 0.2, top + 0.006, -0.12, bevel=0.004),
+		box("patch_c", 0.16, 0.014, 0.16, "c27a6a", 0.22, top + 0.007, 0.16, bevel=0.004),
+		box("seam_x", 0.018, 0.008, 0.5, seam, 0, top + 0.004, 0.02),   # seam running front to back
+		box("seam_z", 0.76, 0.008, 0.018, seam, 0, top + 0.004, 0.01),  # seam running left to right
+	]
+	stitches = [(0.0, z) for z in (-0.18, -0.09, 0.11, 0.2)]     # along seam_x, skipping the crossing
+	stitches += [(x, 0.01) for x in (-0.31, -0.2, -0.09, 0.09, 0.2, 0.31)]  # along seam_z
+	stitches += [(0.22 + dx, 0.16 + dz) for dx, dz in ((-0.08, 0.0), (0.08, 0.0), (0.0, 0.08), (0.0, -0.08))]  # round patch_c
+	for x, z in stitches:
+		for turn in (0.785, -0.785):
+			parts.append(box("stitch", 0.07, 0.014, 0.016, thread, x, top + 0.018, z, turn=turn))
+	parts.append(box("thread", 0.016, 0.14, 0.016, thread, -0.09, 0.37, 0.3))  # loose end over the front edge
+	join("skin_stitched", parts)
+
+
+def leg_flesh():
+	"""The flesh leg (floor drop in view.gd: box 0.26 x 0.9 x 0.26), shaped from Valerii's leg drawing:
+	thigh narrowing to the knee, kneecap in front, calf bulging at the back, thin ankle with the
+	ankle bone on the outside, foot to the front with a raised big toe. 1.0 tall, origin on the ground."""
+	flesh, shade, vein = "e9a98c", "d4897a", "a86a9a"
+	z0 = -0.02  # the leg's axis sits a little behind the centre so the foot reaches forward
+	parts = [
+		box("foot", 0.2, 0.1, 0.34, flesh, 0, 0.05, 0.08, bevel=0.02),
+		box("sole", 0.19, 0.02, 0.33, shade, 0, 0.01, 0.08),
+		box("toe", 0.09, 0.07, 0.08, flesh, -0.045, 0.085, 0.235, bevel=0.015),
+		lathe("ankle", [(0.075, 0.0), (0.07, 0.12)], flesh, 0, 0.1, z0, segments=8),
+		ball("ankle_bone", 0.035, flesh, 0.07, 0.16, z0, detail=1),
+		lathe("calf", [(0.07, 0.0), (0.11, 0.12), (0.125, 0.22), (0.11, 0.33), (0.095, 0.4)], flesh, 0, 0.22, z0, segments=10),
+		ball("calf_back", 0.08, shade, 0, 0.45, z0 - 0.06, detail=1),
+		lathe("knee", [(0.095, 0.0), (0.1, 0.1)], flesh, 0, 0.62, z0, segments=10),
+		ball("kneecap", 0.05, flesh, 0, 0.67, z0 + 0.09, detail=1),
+		lathe("thigh", [(0.1, 0.0), (0.13, 0.15), (0.145, 0.28)], flesh, 0, 0.72, z0, segments=10),
+		# faint veins, half sunk into the surface
+		box("vein", 0.008, 0.18, 0.01, vein, 0.03, 0.38, z0 + 0.113),
+		box("vein", 0.008, 0.12, 0.01, vein, -0.05, 0.52, z0 + 0.1, turn=0.3),
+		box("vein", 0.008, 0.14, 0.01, vein, 0.04, 0.82, z0 + 0.11),
+	]
+	join("leg_flesh", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh}
 
 
 def main():
