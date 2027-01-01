@@ -104,21 +104,6 @@ def lathe(name, profile, hexcol, x=0.0, y=0.0, z=0.0, segments=16):
 	return _obj(name, bm, hexcol)
 
 
-def slab(name, outline, h, hexcol, y=0.0):
-	"""Flat piece of height h centred at height y, cut to an outline [(x, z), ...] (Godot x and z, any order around)."""
-	bm = bmesh.new()
-	lo = [bm.verts.new(_bl(x, y - h / 2, z)) for x, z in outline]
-	hi = [bm.verts.new(_bl(x, y + h / 2, z)) for x, z in outline]
-	n = len(outline)
-	for i in range(n):
-		j = (i + 1) % n
-		bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
-	bm.faces.new(list(reversed(lo)))
-	bm.faces.new(hi)
-	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-	return _obj(name, bm, hexcol)
-
-
 def join(name, objs):
 	"""Merge several objects into one (keeps each part's material)."""
 	bpy.ops.object.select_all(action="DESELECT")
@@ -179,27 +164,26 @@ def skin_rubber():
 
 
 def skin_stitched():
-	"""Floor drop of the stitched skin: a folded sheet of mismatched flesh patches with ragged
-	edges, held together by dark X stitches along the seams, and a loose thread over the front edge."""
-	thread = "2a1a10"
+	"""Floor drop of the stitched skin: a folded sheet split into flesh patches by two straight seams,
+	plus a small square patch, all held by dark X stitches, with a loose thread over the front edge."""
+	thread, seam = "2a1a10", "6a4430"
 	top = 0.43  # the pad's top face
-	sheet = [(-0.4, -0.24), (-0.1, -0.27), (0.2, -0.25), (0.4, -0.22), (0.39, 0.05), (0.41, 0.28),
-		(0.1, 0.3), (-0.2, 0.27), (-0.39, 0.3), (-0.41, 0.0)]
 	parts = [
-		slab("pad", sheet, 0.06, "b08a6a", 0.4),
-		box("fold", 0.8, 0.07, 0.07, "8a6a50", 0, 0.4, -0.25, bevel=0.03),
-		slab("patch_a", [(-0.37, -0.2), (-0.05, -0.22), (0.02, 0.05), (-0.08, 0.26), (-0.36, 0.26)], 0.012, "c99878", top + 0.006),
-		slab("patch_b", [(0.06, -0.22), (0.37, -0.19), (0.36, 0.02), (0.1, 0.06)], 0.012, "946a50", top + 0.006),
-		slab("patch_c", [(0.15, 0.12), (0.31, 0.1), (0.33, 0.24), (0.17, 0.26)], 0.012, "c27a6a", top + 0.006),
+		box("pad", 0.8, 0.06, 0.56, "b08a6a", 0, 0.4, 0.02, bevel=0.02),
+		box("fold", 0.8, 0.07, 0.08, "8a6a50", 0, 0.4, -0.26, bevel=0.03),
+		box("patch_a", 0.36, 0.012, 0.25, "c99878", -0.2, top + 0.006, 0.145, bevel=0.004),
+		box("patch_b", 0.36, 0.012, 0.22, "946a50", 0.2, top + 0.006, -0.12, bevel=0.004),
+		box("patch_c", 0.16, 0.014, 0.16, "c27a6a", 0.22, top + 0.007, 0.16, bevel=0.004),
+		box("seam_x", 0.018, 0.008, 0.5, seam, 0, top + 0.004, 0.02),   # seam running front to back
+		box("seam_z", 0.76, 0.008, 0.018, seam, 0, top + 0.004, 0.01),  # seam running left to right
 	]
-	# X stitches along the seams: patch a's right edge and patch b's front edge.
-	seams = [((-0.05, -0.22), (0.02, 0.05)), ((0.02, 0.05), (-0.08, 0.26)), ((0.1, 0.06), (0.36, 0.02))]
-	for (x0, z0), (x1, z1) in seams:
-		for t in (0.2, 0.5, 0.8):
-			x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-			for turn in (0.785, -0.785):
-				parts.append(box("stitch", 0.075, 0.016, 0.018, thread, x, top + 0.016, z, turn=turn))
-	parts.append(box("thread", 0.018, 0.14, 0.018, thread, -0.07, 0.37, 0.285))  # loose end over the front edge
+	stitches = [(0.0, z) for z in (-0.18, -0.09, 0.11, 0.2)]     # along seam_x, skipping the crossing
+	stitches += [(x, 0.01) for x in (-0.31, -0.2, -0.09, 0.09, 0.2, 0.31)]  # along seam_z
+	stitches += [(0.22 + dx, 0.16 + dz) for dx, dz in ((-0.08, 0.0), (0.08, 0.0), (0.0, 0.08), (0.0, -0.08))]  # round patch_c
+	for x, z in stitches:
+		for turn in (0.785, -0.785):
+			parts.append(box("stitch", 0.07, 0.014, 0.016, thread, x, top + 0.018, z, turn=turn))
+	parts.append(box("thread", 0.016, 0.14, 0.016, thread, -0.09, 0.37, 0.3))  # loose end over the front edge
 	join("skin_stitched", parts)
 
 
