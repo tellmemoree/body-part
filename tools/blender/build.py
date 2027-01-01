@@ -187,7 +187,32 @@ def skin_stitched():
 	join("skin_stitched", parts)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched}
+def leg_flesh():
+	"""The flesh leg (floor drop in view.gd: box 0.26 x 0.9 x 0.26), shaped from Valerii's leg drawing:
+	thigh narrowing to the knee, kneecap in front, calf bulging at the back, thin ankle with the
+	ankle bone on the outside, foot to the front with a raised big toe. 1.0 tall, origin on the ground."""
+	flesh, shade, vein = "e9a98c", "d4897a", "a86a9a"
+	z0 = -0.02  # the leg's axis sits a little behind the centre so the foot reaches forward
+	parts = [
+		box("foot", 0.2, 0.1, 0.34, flesh, 0, 0.05, 0.08, bevel=0.02),
+		box("sole", 0.19, 0.02, 0.33, shade, 0, 0.01, 0.08),
+		box("toe", 0.09, 0.07, 0.08, flesh, -0.045, 0.085, 0.235, bevel=0.015),
+		lathe("ankle", [(0.075, 0.0), (0.07, 0.12)], flesh, 0, 0.1, z0, segments=8),
+		ball("ankle_bone", 0.035, flesh, 0.07, 0.16, z0, detail=1),
+		lathe("calf", [(0.07, 0.0), (0.11, 0.12), (0.125, 0.22), (0.11, 0.33), (0.095, 0.4)], flesh, 0, 0.22, z0, segments=10),
+		ball("calf_back", 0.08, shade, 0, 0.45, z0 - 0.06, detail=1),
+		lathe("knee", [(0.095, 0.0), (0.1, 0.1)], flesh, 0, 0.62, z0, segments=10),
+		ball("kneecap", 0.05, flesh, 0, 0.67, z0 + 0.09, detail=1),
+		lathe("thigh", [(0.1, 0.0), (0.13, 0.15), (0.145, 0.28)], flesh, 0, 0.72, z0, segments=10),
+		# faint veins, half sunk into the surface
+		box("vein", 0.008, 0.18, 0.01, vein, 0.03, 0.38, z0 + 0.113),
+		box("vein", 0.008, 0.12, 0.01, vein, -0.05, 0.52, z0 + 0.1, turn=0.3),
+		box("vein", 0.008, 0.14, 0.01, vein, 0.04, 0.82, z0 + 0.11),
+	]
+	join("leg_flesh", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh}
 
 
 def main():

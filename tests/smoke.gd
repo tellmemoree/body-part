@@ -4,7 +4,7 @@ extends RefCounted
 
 const D = preload("res://src/data.gd")
 const Game = preload("res://src/game.gd")
-const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched"]  # Blender-built models in assets/models, checked against their primitive versions
+const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh"]  # Blender-built models in assets/models, checked against their primitive versions
 
 var g: Game
 
@@ -839,8 +839,9 @@ func smoke_models() -> void:
 func _primitive(name: String) -> Node3D:
 	if name == "grunt":
 		return g.view.mk_enemy({type = "grunt", r = D.ENEMY.grunt.r})
-	if name.begins_with("skin_"):
-		return g.view.mk_item({kind = "part", pk = "skin", type = name.trim_prefix("skin_")})
+	if name.begins_with("skin_") or name.begins_with("leg_"):  # a part's floor drop: <slot kind>_<type>
+		var bits := name.split("_")
+		return g.view.mk_item({kind = "part", pk = bits[0], type = bits[1]})
 	return g.view.mk_prop({type = name})
 
 # Bounding box of every mesh under a node, in the node's own space (works outside the scene tree).

@@ -198,6 +198,8 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
         in play yet; `--smoke` checks their size and `--shot out.png models` shows them next to the primitives
   - [x] Rubber and stitched skin floor drops (`skin_rubber`, `skin_stitched`): folded sheets on the
         0.8 x 0.6 footprint of the primitive slab. Not used in play yet
+  - [x] Flesh leg (`leg_flesh`), shaped from Valerii's leg drawing. Not used in play yet. When wired in:
+        only the starting legs wear jeans (`2a3350`); a flesh leg picked up later shows bare flesh
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room
