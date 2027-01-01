@@ -196,6 +196,8 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
   - [x] Blender pipeline: `tools/blender/build.py` exports `.glb` models to `assets/models/`; barrel and
         grunt remade at the same size as the primitives (grunt limbs named `la`/`ra`/`ll`/`rl`). Not used
         in play yet; `--smoke` checks their size and `--shot out.png models` shows them next to the primitives
+  - [x] Rubber and stitched skin floor drops (`skin_rubber`, `skin_stitched`): folded sheets on the
+        0.8 x 0.6 footprint of the primitive slab. Not used in play yet
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room

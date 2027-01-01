@@ -144,7 +144,41 @@ def grunt():
 	box("rl", 0.3, 0.7, 0.3, legs, -0.25, 0.35, 0, bevel=0.04)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt}
+def skin_rubber():
+	"""Floor drop of the rubber skin (view.gd mk_item "skin": slab 0.8 x 0.06 x 0.6 at y 0.4).
+	A folded pink sheet: fold along the back, one front corner curling up, a small valve."""
+	pink, dark = "e060a0", "b04080"
+	parts = [
+		box("pad", 0.8, 0.06, 0.56, pink, 0, 0.4, 0.02, bevel=0.02),
+		box("fold", 0.8, 0.07, 0.08, dark, 0, 0.4, -0.26, bevel=0.03),
+		lathe("valve", [(0.03, 0.0), (0.03, 0.02), (0.015, 0.02), (0.015, 0.06), (0.025, 0.06), (0.025, 0.075)], dark, -0.28, 0.43, 0.18, segments=8),
+	]
+	flap = box("flap", 0.18, 0.03, 0.14, pink, 0.29, 0.45, 0.25, bevel=0.01)
+	flap.rotation_euler = (-0.35, 0.0, 0.0)  # front edge lifts (front is Blender -Y)
+	parts.append(flap)
+	join("skin_rubber", parts)
+
+
+def skin_stitched():
+	"""Floor drop of the stitched skin: a folded patchwork sheet, cross-stitched seams, a loose thread."""
+	base, thread = "b08a6a", "2a1a10"
+	top = 0.435  # just above the pad's top face (0.4 + 0.03)
+	parts = [
+		box("pad", 0.8, 0.06, 0.56, base, 0, 0.4, 0.02, bevel=0.02),
+		box("fold", 0.8, 0.07, 0.08, "8a6a4a", 0, 0.4, -0.26, bevel=0.03),
+		box("patch_a", 0.37, 0.01, 0.29, "c89a70", -0.195, top, 0.135),
+		box("patch_b", 0.37, 0.01, 0.23, "8a9a5b", 0.195, top, -0.105),
+		box("patch_c", 0.16, 0.012, 0.16, "b5566a", 0.25, top + 0.002, 0.17),
+	]
+	for z in (-0.15, -0.05, 0.05, 0.15, 0.25):  # stitches across the seam along x = 0
+		parts.append(box("stitch", 0.06, 0.015, 0.02, thread, 0, top + 0.005, z))
+	for x in (-0.3, -0.2, -0.1, 0.1, 0.2, 0.3):  # stitches across the seam along z = 0
+		parts.append(box("stitch", 0.02, 0.015, 0.06, thread, x, top + 0.005, 0.0))
+	parts.append(box("thread", 0.012, 0.1, 0.012, thread, 0.02, 0.38, 0.31))  # loose end over the front edge
+	join("skin_stitched", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched}
 
 
 def main():
