@@ -200,6 +200,8 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
         0.8 x 0.6 footprint of the primitive slab. Not used in play yet
   - [x] Flesh leg (`leg_flesh`), shaped from Valerii's leg drawing. Not used in play yet. When wired in:
         only the starting legs wear jeans (`2a3350`); a flesh leg picked up later shows bare flesh
+  - [x] Chainsaw hand, robot leg and wheel leg (`hand_chainsaw`, `leg_robot`, `leg_wheel`), from the
+        approved sketches on the board. Not used in play yet
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room
