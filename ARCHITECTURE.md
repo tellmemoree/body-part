@@ -6,8 +6,9 @@ What the game is and what is planned lives in [PLAN.md](PLAN.md); this file cove
 ## At a glance
 
 - Godot 4.7, GDScript, Forward+ renderer, 1280×720 window that stretches.
-- No art assets and no hand-built scenes: every mesh is a box, sphere, cylinder or cone built in code,
-  and every UI element is drawn or created in code.
+- No hand-built scenes: every mesh the game shows is a box, sphere, cylinder or cone built in code,
+  and every UI element is drawn or created in code. The first Blender-built models (`assets/models/*.glb`,
+  made by `tools/blender/build.py`) exist but are not used in play yet; only the tests load them.
 - Game state is plain dictionaries and arrays, not nodes. 3D nodes are only a view of that state and are
   rebuilt from it.
 - One scene (`main.tscn`) holding one node (`Main`, a `Node3D` running `src/game.gd`). That node owns
@@ -31,9 +32,11 @@ What the game is and what is planned lives in [PLAN.md](PLAN.md); this file cove
 | `src/data.gd` | ~200 | Content and tuning tables only (parts, guns, enemies, rooms, drop rates). No logic |
 | `src/hud.gd` | ~320 | Immediate-mode drawing: labels over the 3D world, the HUD, the minimap, the Tab screen |
 | `src/menu.gd` | ~80 | Main menu and pause menu (real `Control` buttons) |
-| `tests/smoke.gd` | ~650 | Automated checks (`--smoke`) and the screenshot scenes (`--shot`) |
+| `tests/smoke.gd` | ~900 | Automated checks (`--smoke`) and the screenshot scenes (`--shot`), including the Blender model check |
 | `tests/smoke_parts.gd` | ~200 | Automated checks for every part type and for enemy limbs |
 | `main.tscn` | 6 | The single root node with `src/game.gd` attached |
+| `tools/blender/build.py` | ~180 | Builds the 3D models in Blender and exports `.glb` to `assets/models/` (how to run: `tools/blender/README.md`) |
+| `assets/models/*.glb` | | Blender-built models (barrel, grunt) with their Godot `.import` files; copies of the primitive versions |
 | `index.html` | ~500 | The original browser prototype, kept for reference. Not used by the Godot project |
 
 ## How modules fit together
