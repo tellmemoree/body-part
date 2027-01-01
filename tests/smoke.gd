@@ -4,6 +4,7 @@ extends RefCounted
 
 const D = preload("res://src/data.gd")
 const Game = preload("res://src/game.gd")
+const MODELS := ["barrel", "grunt"]  # Blender-built models in assets/models, checked against their primitive versions
 
 var g: Game
 
@@ -91,6 +92,23 @@ func _shot_setup() -> void:
 		g.enemies.clear()
 		g.items.clear()
 		g.altar = {x = g.P.x, z = g.P.z - 2.5, used = false, m = null}
+	if OS.get_cmdline_user_args().has("models"):  # Blender models (right) next to the primitives they copy (left)
+		g.enemies.clear()
+		g.items.clear()
+		g.chests.clear()
+		g.P.x = 0.0  # the player stands below the models, in the middle of the room
+		g.P.z = 4.0
+		g.cam_t = Vector2(0, 1)
+		var i := 0
+		for name in MODELS:
+			var z: float = -1.5 + i * 3.0
+			var prim := _primitive(name)
+			var glb: Node3D = (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate()
+			g.room_g.add_child(prim)
+			g.room_g.add_child(glb)
+			prim.position = Vector3(-2.0, 0, z)
+			glb.position = Vector3(2.0, 0, z)
+			i += 1
 
 func _run(n: int) -> void:
 	for i in n:
@@ -799,7 +817,54 @@ func smoke() -> void:
 	g.debug_room.debug_key(KEY_B)
 	g.debug_room.debug_key(KEY_T)
 	print("debug room: %d items stocked, %d after taking one, spawned %d enemies, %d after clearing, chests %d" % [stock, g.items.filter(func(i): return i.get("stock", false)).size(), spawned, g.enemies.size(), g.chests.size()])
+	smoke_models()
 	print("SMOKE DONE")
+
+# Blender-built models (tools/blender/build.py) against the primitive versions they copy in view.gd.
+func smoke_models() -> void:
+	for name in MODELS:
+		var glb: Node3D = (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate()
+		var prim := _primitive(name)
+		var line := "model %s: glb %s, primitive %s" % [name, _size_text(_bounds(glb)), _size_text(_bounds(prim))]
+		if name == "grunt":
+			var found := 0
+			for l in D.ENEMY.grunt.limbs:
+				if glb.find_child(l, true, false) != null:
+					found += 1
+			line += ", limbs found %d of %d" % [found, D.ENEMY.grunt.limbs.size()]
+		print(line)
+		glb.free()
+		prim.free()
+
+func _primitive(name: String) -> Node3D:
+	if name == "grunt":
+		return g.view.mk_enemy({type = "grunt", r = D.ENEMY.grunt.r})
+	return g.view.mk_prop({type = name})
+
+# Bounding box of every mesh under a node, in the node's own space (works outside the scene tree).
+func _bounds(n: Node3D, t := Transform3D.IDENTITY) -> AABB:
+	var box := AABB()
+	var empty := true
+	for ch in n.get_children():
+		if not ch is Node3D:
+			continue
+		var ct: Transform3D = t * (ch as Node3D).transform
+		var b := AABB()
+		var has := false
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+			b = ct * (ch as MeshInstance3D).get_aabb()
+			has = true
+		var sub := _bounds(ch, ct)
+		if sub.size != Vector3.ZERO:
+			b = b.merge(sub) if has else sub
+			has = true
+		if has:
+			box = b if empty else box.merge(b)
+			empty = false
+	return box
+
+func _size_text(b: AABB) -> String:
+	return "%.2f x %.2f x %.2f" % [b.size.x, b.size.y, b.size.z]
 
 func _test_chest(x: float, type: String) -> Dictionary:
 	var c := {x = x, z = 0.0, type = type, open = false, gone = false, hp = D.CHEST_HP, flash = 0.0, m = null}

@@ -193,6 +193,9 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
 - [ ] More parts and pair bonuses (next batch to be chosen)
 - [ ] Throwing spare or own limbs
 - [ ] Realistic art: modular human cut into limbs (MakeHuman + Mixamo), enemies, environment set
+  - [x] Blender pipeline: `tools/blender/build.py` exports `.glb` models to `assets/models/`; barrel and
+        grunt remade at the same size as the primitives (grunt limbs named `la`/`ra`/`ll`/`rl`). Not used
+        in play yet; `--smoke` checks their size and `--shot out.png models` shows them next to the primitives
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room
