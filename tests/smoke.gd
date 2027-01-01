@@ -4,7 +4,7 @@ extends RefCounted
 
 const D = preload("res://src/data.gd")
 const Game = preload("res://src/game.gd")
-const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh"]  # Blender-built models in assets/models, checked against their primitive versions
+const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh", "hand_chainsaw", "leg_robot", "leg_wheel"]  # Blender-built models in assets/models, checked against their primitive versions
 
 var g: Game
 
@@ -101,7 +101,7 @@ func _shot_setup() -> void:
 		g.cam_t = Vector2(0, 1)
 		var i := 0
 		for name in MODELS:
-			var z: float = -1.5 + i * 2.0
+			var z: float = -3.5 + i * 1.6
 			var prim := _primitive(name)
 			var glb: Node3D = (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate()
 			g.room_g.add_child(prim)
@@ -839,7 +839,7 @@ func smoke_models() -> void:
 func _primitive(name: String) -> Node3D:
 	if name == "grunt":
 		return g.view.mk_enemy({type = "grunt", r = D.ENEMY.grunt.r})
-	if name.begins_with("skin_") or name.begins_with("leg_"):  # a part's floor drop: <slot kind>_<type>
+	if name.begins_with("skin_") or name.begins_with("leg_") or name.begins_with("hand_"):  # a part's floor drop: <slot kind>_<type>
 		var bits := name.split("_")
 		return g.view.mk_item({kind = "part", pk = bits[0], type = bits[1]})
 	return g.view.mk_prop({type = name})

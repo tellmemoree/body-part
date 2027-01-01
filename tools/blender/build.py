@@ -212,7 +212,73 @@ def leg_flesh():
 	join("leg_flesh", parts)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh}
+def hand_chainsaw():
+	"""The chainsaw hand (worn in view.gd: box 0.14 x 0.32 x 1.1 reaching forward). Wrist socket at the
+	back, yellow motor housing with a carry handle, long guide bar to the front with dark teeth along
+	its top and bottom edges. 1.1 long overall, centred 0.5 above the origin like the other drops."""
+	yellow, dark, grey = "d0d040", "2a2a2a", "8a94a0"
+	y = 0.5
+	parts = [
+		box("socket", 0.12, 0.16, 0.08, grey, 0, y, -0.51, bevel=0.02),
+		box("housing", 0.14, 0.32, 0.3, yellow, 0, y, -0.32, bevel=0.02),
+		box("handle", 0.04, 0.04, 0.2, dark, 0, y + 0.22, -0.32),
+		box("handle_post", 0.04, 0.06, 0.04, dark, 0, y + 0.18, -0.41),
+		box("handle_post", 0.04, 0.06, 0.04, dark, 0, y + 0.18, -0.23),
+		box("bar", 0.05, 0.15, 0.72, yellow, 0, y, 0.19, bevel=0.03),
+	]
+	z = -0.12
+	while z <= 0.5:
+		for ty in (y + 0.085, y - 0.085):  # teeth along the top and bottom edges of the bar
+			parts.append(box("tooth", 0.06, 0.03, 0.03, dark, 0, ty, z, tilt=0.785))
+		z += 0.07
+	join("hand_chainsaw", parts)
+
+
+def leg_robot():
+	"""The robot leg (worn: box 0.28 x 1 x 0.28 in 5fb4e0). Hip mount, armoured thigh, grey knee joint,
+	piston down the back, shin plate, ankle joint and a wide foot plate reaching forward (0.45 long,
+	a guess: the game's leg has no foot). 1.0 tall, origin on the ground."""
+	blue, dark, grey = "5fb4e0", "3a8ab8", "8a94a0"
+	parts = [
+		box("hip", 0.28, 0.12, 0.28, dark, 0, 0.94, 0, bevel=0.02),
+		box("thigh", 0.24, 0.22, 0.24, blue, 0, 0.77, 0, bevel=0.02),
+		ball("knee", 0.09, grey, 0, 0.62, 0, detail=1),
+		box("piston", 0.04, 0.3, 0.04, grey, 0, 0.6, -0.14),
+		box("shin", 0.18, 0.32, 0.18, blue, 0, 0.4, 0, bevel=0.02),
+		ball("ankle", 0.06, grey, 0, 0.19, 0, detail=1),
+		box("foot", 0.28, 0.1, 0.45, dark, 0, 0.05, 0.08, bevel=0.02),
+		box("toe", 0.28, 0.06, 0.08, blue, 0, 0.11, 0.26, bevel=0.01),
+	]
+	join("leg_robot", parts)
+
+
+def leg_wheel():
+	"""The wheel leg (worn: wheel r 0.32, 0.14 wide, on a 0.1 post up to 1.0). Hip cap, post with clamp
+	ring, fork, axle, grey hub and a dark tyre with tread blocks. 1.0 tall, origin on the ground."""
+	tyre, grey, post = "303038", "b0b8c0", "555555"
+	cy = 0.325  # tread blocks reach 0.325 out, so the tyre just touches the ground
+	parts = []
+	for name, prof, col in (("tyre", [(0.3, -0.07), (0.3, 0.07)], tyre), ("hub", [(0.18, -0.075), (0.18, 0.075)], grey)):
+		o = lathe(name, prof, col, segments=16)
+		o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))  # axle along x, like the game's wheel
+		o.data.transform(Matrix.Translation(_bl(0, cy, 0)))
+		parts.append(o)
+	for i in range(12):  # tread blocks round the rim
+		a = 2 * math.pi * i / 12
+		parts.append(box("tread", 0.15, 0.03, 0.07, tyre, 0, cy + 0.31 * math.sin(a), 0.31 * math.cos(a), tilt=-a))
+	parts += [
+		box("axle", 0.24, 0.04, 0.04, post, 0, cy, 0),
+		box("fork", 0.03, 0.36, 0.06, post, 0.105, 0.5, 0),
+		box("fork", 0.03, 0.36, 0.06, post, -0.105, 0.5, 0),
+		box("fork_top", 0.24, 0.04, 0.08, post, 0, 0.68, 0),
+		box("post", 0.1, 0.28, 0.1, post, 0, 0.82, 0),
+		box("clamp", 0.13, 0.04, 0.13, grey, 0, 0.8, 0),
+		box("cap", 0.16, 0.04, 0.16, grey, 0, 0.98, 0, bevel=0.01),
+	]
+	join("leg_wheel", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh, "hand_chainsaw": hand_chainsaw, "leg_robot": leg_robot, "leg_wheel": leg_wheel}
 
 
 def main():
