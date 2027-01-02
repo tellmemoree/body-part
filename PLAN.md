@@ -205,6 +205,9 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
   - [x] Robot fist, hook hand and spring leg (`hand_fist`, `hand_hook`, `leg_spring`), from the
         approved sketches on the board. Not used in play yet. Guessed sizes: hook curl 0.3 tall,
         spring caps 0.1 (and the robot leg's 0.45 foot)
+  - [x] Crab pincer, wrist cannon and tank tread leg (`hand_pincer`, `hand_cannon`, `leg_tread`), from
+        the approved sketches on the board. Not used in play yet. Guessed sizes: pincer palm 0.2, cannon
+        cuff 0.12, ring 0.06 (0.44 across), bore 0.24, tread cap 0.05, sprockets r 0.15, road wheels r 0.08
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room

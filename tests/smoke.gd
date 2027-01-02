@@ -4,7 +4,7 @@ extends RefCounted
 
 const D = preload("res://src/data.gd")
 const Game = preload("res://src/game.gd")
-const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh", "hand_chainsaw", "leg_robot", "leg_wheel", "hand_fist", "hand_hook", "leg_spring"]  # Blender-built models in assets/models, checked against their primitive versions
+const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh", "hand_chainsaw", "leg_robot", "leg_wheel", "hand_fist", "hand_hook", "leg_spring", "hand_pincer", "hand_cannon", "leg_tread"]  # Blender-built models in assets/models, checked against their primitive versions
 
 var g: Game
 
@@ -101,7 +101,7 @@ func _shot_setup() -> void:
 		g.cam_t = Vector2(0, 1)
 		var i := 0
 		for name in MODELS:
-			var z: float = -3.5 + i * 1.6
+			var z: float = -3.5 + i * 1.25  # 14 models fit on screen
 			var prim := _primitive(name)
 			var glb: Node3D = (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate()
 			g.room_g.add_child(prim)
