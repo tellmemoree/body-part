@@ -374,7 +374,95 @@ def leg_spring():
 	join("leg_spring", parts)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh, "hand_chainsaw": hand_chainsaw, "leg_robot": leg_robot, "leg_wheel": leg_wheel, "hand_fist": hand_fist, "hand_hook": hand_hook, "leg_spring": leg_spring}
+def hand_pincer():
+	"""The crab pincer (worn in view.gd: two boxes 0.1 x 0.14 x 0.6 at x -0.13 and 0.13, e06030).
+	Grey socket, bumpy shell palm (0.2 long, 0.2 tall: a guess, the game has no palm), then two prongs
+	side by side with a 0.16 gap, their tips bent in towards each other, pale teeth along the inner
+	faces and a pivot pin on one. 0.6 long, 0.36 wide, centred 0.5 above the origin."""
+	red, dark, tooth, grey = "e06030", "b04020", "f6d2bc", "8a94a0"
+	y = 0.5
+	parts = [
+		box("socket", 0.12, 0.12, 0.03, grey, 0, y, -0.285, bevel=0.01),
+		box("palm", 0.36, 0.2, 0.2, red, 0, y, -0.17, bevel=0.04),
+		box("belly", 0.3, 0.02, 0.16, dark, 0, y - 0.1, -0.17),
+	]
+	for bx, bz in ((-0.09, -0.2), (0.05, -0.13), (0.11, -0.22)):  # knobbly bumps on the shell
+		parts.append(ball("bump", 0.025, dark, bx, y + 0.095, bz, detail=1))
+	for sx in (-1, 1):
+		x = 0.13 * sx
+		parts.append(box("prong", 0.1, 0.14, 0.26, red, x, y, 0.06, bevel=0.02))
+		parts.append(box("prong_tip", 0.08, 0.12, 0.12, red, x - 0.03 * sx, y, 0.235, bevel=0.02, turn=-0.6 * sx))
+		for tz in (-0.03, 0.03, 0.09, 0.15):  # teeth on the inner face, pointing into the gap
+			parts.append(box("tooth", 0.03, 0.05, 0.03, tooth, x - 0.055 * sx, y, tz, turn=0.785))
+	parts.append(lathe("pivot", [(0.035, 0.0), (0.035, 0.015)], grey, -0.13, y + 0.07, -0.04, segments=10))
+	join("hand_pincer", parts)
+
+
+def hand_cannon():
+	"""The wrist cannon (worn in view.gd: cylinder r 0.2, 0.8 long, e0a030). Grey cuff at the back
+	(0.12 long, a guess) with a dark plug, thick orange barrel, a raised ring (0.06 wide, a guess),
+	a pale muzzle lip and a hollow bore 0.24 across (a guess). 0.8 long, centred 0.5 above the origin."""
+	orange, dark, light, grey, black = "e0a030", "b07a18", "f0c870", "8a94a0", "1a1a1a"
+	y = 0.5
+	parts = []
+	for name, prof, col in (
+			("plug", [(0.06, -0.4), (0.06, -0.39)], black),
+			("cuff", [(0.2, -0.39), (0.2, -0.28)], grey),
+			("barrel", [(0.18, -0.28), (0.18, 0.3)], orange),
+			("ring", [(0.22, 0.12), (0.22, 0.18)], dark),
+			("lip", [(0.12, 0.3), (0.12, 0.4), (0.2, 0.4), (0.2, 0.36), (0.18, 0.36), (0.18, 0.3)], light),  # muzzle with the bore cut in
+			("bore", [(0.119, 0.3), (0.119, 0.305)], black)):
+		o = lathe(name, prof, col, segments=16)
+		o.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))  # axis along the arm, towards the front
+		o.data.transform(Matrix.Translation(_bl(0, y, 0)))
+		parts.append(o)
+	join("hand_cannon", parts)
+
+
+def leg_tread():
+	"""The tank tread leg (worn in view.gd: box 0.34 x 0.4 x 0.9 in 5a6a4a, on a 0.2 post in 555555).
+	An open track loop (0.04 thick) with cleats on top and bottom, two drive sprockets (r 0.15) and two
+	road wheels (r 0.08) inside, a mount plate, the post with a clamp collar and a hip cap (wheel and cap
+	sizes are guesses). 0.9 long, 0.34 wide, 1.0 tall, origin on the ground."""
+	olive, dark, grey, post = "5a6a4a", "444f38", "8a8a8a", "555555"
+	w, cy, half = 0.34, 0.22, 0.25  # track width, centre height, distance to each end's centre
+	outline = []  # stadium round the track's side, as (z, y) for the outer and inner surfaces
+	for end, a0 in ((half, -90), (-half, 90)):
+		for i in range(13):
+			a = math.radians(a0 + 180 * i / 12)
+			outline.append((end, math.cos(a), math.sin(a)))
+	bm = bmesh.new()
+	rings = []
+	for ez, ca, sa in outline:
+		rings.append([bm.verts.new(_bl(sx * w / 2, cy + r * sa, ez + r * ca)) for r in (0.2, 0.16) for sx in (1, -1)])
+	for a, b in zip(rings, rings[1:] + rings[:1]):  # ring = outer+x, outer-x, inner+x, inner-x
+		bm.faces.new((a[0], b[0], b[1], a[1]))  # outer surface
+		bm.faces.new((a[2], a[3], b[3], b[2]))  # inner surface
+		bm.faces.new((a[0], a[2], b[2], b[0]))  # side facing +x
+		bm.faces.new((a[1], b[1], b[3], a[3]))  # side facing -x
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	parts = [_obj("track", bm, olive)]
+	for cz in (-0.2, -0.1, 0.0, 0.1, 0.2):  # cleats across the top and bottom runs
+		parts.append(box("cleat", w, 0.02, 0.04, dark, 0, 0.01, cz))
+		parts.append(box("cleat", w, 0.02, 0.04, dark, 0, cy + 0.21, cz))
+	for name, r, wz, wy, col in (("sprocket", 0.15, -half, cy, grey), ("sprocket", 0.15, half, cy, grey),
+			("road_wheel", 0.08, -0.07, 0.14, grey), ("road_wheel", 0.08, 0.07, 0.14, grey),
+			("hub", 0.05, -half, cy, post), ("hub", 0.05, half, cy, post)):
+		ww = 0.3 if name == "hub" else 0.28
+		o = lathe(name, [(r, -ww / 2), (r, ww / 2)], col, segments=16 if r > 0.1 else 10)
+		o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))  # axle along x
+		o.data.transform(Matrix.Translation(_bl(0, wy, wz)))
+		parts.append(o)
+	parts += [
+		box("mount", 0.3, 0.03, 0.3, "6a6a6a", 0, 0.435, 0),
+		box("post", 0.2, 0.52, 0.2, post, 0, 0.71, 0),
+		box("clamp", 0.24, 0.05, 0.24, grey, 0, 0.8, 0),
+		box("cap", 0.24, 0.03, 0.24, grey, 0, 0.985, 0, bevel=0.01),
+	]
+	join("leg_tread", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh, "hand_chainsaw": hand_chainsaw, "leg_robot": leg_robot, "leg_wheel": leg_wheel, "hand_fist": hand_fist, "hand_hook": hand_hook, "leg_spring": leg_spring, "hand_pincer": hand_pincer, "hand_cannon": hand_cannon, "leg_tread": leg_tread}
 
 
 def main():
