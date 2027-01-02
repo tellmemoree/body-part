@@ -4,7 +4,7 @@ extends RefCounted
 
 const D = preload("res://src/data.gd")
 const Game = preload("res://src/game.gd")
-const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh", "hand_chainsaw", "leg_robot", "leg_wheel"]  # Blender-built models in assets/models, checked against their primitive versions
+const MODELS := ["barrel", "grunt", "skin_rubber", "skin_stitched", "leg_flesh", "hand_chainsaw", "leg_robot", "leg_wheel", "hand_fist", "hand_hook", "leg_spring"]  # Blender-built models in assets/models, checked against their primitive versions
 
 var g: Game
 

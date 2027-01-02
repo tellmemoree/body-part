@@ -43,6 +43,6 @@ python tools/blender/preview.py assets/models/skin_stitched.glb closeup.png
 
 ## Add a model
 
-1. Write a function in `build.py` using the helpers (`box`, `ball`, `lathe`, `join`).
+1. Write a function in `build.py` using the helpers (`box`, `ball`, `lathe`, `tube`, `point_along`, `join`).
 2. Add it to `MODELS`.
 3. Run the script, then `--import`; add the model to `MODELS` in `tests/smoke.gd` to get its check line.

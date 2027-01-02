@@ -104,6 +104,38 @@ def lathe(name, profile, hexcol, x=0.0, y=0.0, z=0.0, segments=16):
 	return _obj(name, bm, hexcol)
 
 
+def tube(name, points, r, hexcol, sides=6):
+	"""Round bar of radius r along a path of Godot points [(x, y, z), ...], closed at both ends."""
+	from mathutils import Vector
+	pts = [Vector(_bl(*p)) for p in points]
+	bm = bmesh.new()
+	rings = []
+	n = None
+	for i, p in enumerate(pts):
+		t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+		if n is None:  # first ring: any side vector; after that carry it along so the bar doesn't twist
+			n = t.cross(Vector((0, 0, 1))) if abs(t.z) < 0.9 else t.cross(Vector((1, 0, 0)))
+		n = (n - t * n.dot(t)).normalized()
+		b = t.cross(n)
+		rings.append([bm.verts.new(p + (n * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * r) for k in range(sides)])
+	for lo, hi in zip(rings, rings[1:]):
+		for k in range(sides):
+			j = (k + 1) % sides
+			bm.faces.new((lo[k], lo[j], hi[j], hi[k]))
+	bm.faces.new(list(reversed(rings[0])))
+	bm.faces.new(rings[-1])
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	return _obj(name, bm, hexcol)
+
+
+def point_along(ob, godot_dir):
+	"""Turns a lathe-built part (its axis points up) to point along a Godot direction, about its own base."""
+	from mathutils import Vector
+	rot = Vector((0, 0, 1)).rotation_difference(Vector(_bl(*godot_dir)).normalized()).to_matrix().to_4x4()
+	ob.data.transform(rot)
+	return ob
+
+
 def join(name, objs):
 	"""Merge several objects into one (keeps each part's material)."""
 	bpy.ops.object.select_all(action="DESELECT")
@@ -278,7 +310,71 @@ def leg_wheel():
 	join("leg_wheel", parts)
 
 
-MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh, "hand_chainsaw": hand_chainsaw, "leg_robot": leg_robot, "leg_wheel": leg_wheel}
+def hand_fist():
+	"""The robot fist (worn in view.gd: box 0.5 x 0.5 x 0.55). Wrist socket and grey cuff at the back,
+	a big blue block, four chunky fingers stacked down the front (the knuckle face) with light knuckle
+	bumps and a darker thumb on the outer side. 0.55 long overall, centred 0.5 above the origin."""
+	blue, dark, light, grey = "5fb4e0", "3a8ab8", "88c8ec", "8a94a0"
+	y = 0.5
+	parts = [
+		box("socket", 0.12, 0.16, 0.05, grey, 0, y, -0.25, bevel=0.015),
+		box("cuff", 0.28, 0.28, 0.11, grey, 0, y, -0.17, bevel=0.02),
+		box("block", 0.5, 0.5, 0.3, blue, 0, y, 0.035, bevel=0.03),
+		box("thumb", 0.05, 0.1, 0.26, dark, 0.27, y - 0.14, 0.02, bevel=0.015),
+	]
+	for fy in (0.18, 0.06, -0.06, -0.18):
+		parts.append(box("finger", 0.44, 0.11, 0.09, blue, 0, y + fy, 0.23, bevel=0.03))
+		parts.append(box("knuckle", 0.04, 0.08, 0.07, light, 0.25, y + fy, 0.2, bevel=0.01))
+	join("hand_fist", parts)
+
+
+def hand_hook():
+	"""The hook hand (worn: cone r 0.08, 0.7 long). Socket and round silver cuff at the back, a thin
+	shank, then a J hook curling down and back to a pointed tip. 0.7 long, the cuff
+	0.16 across; the curl's 0.3 height is a guess (the game's hook is a plain cone). Centred 0.5 up."""
+	silver, dark = "c9c9d6", "9a9aaa"
+	y, wire, R = 0.5, 0.025, 0.125
+	cz, cy = 0.2, y + wire - 0.15  # curl centre: outer edge 0.15 from it, top level with the shank's top
+	parts = []
+	for name, prof, col, z in (("socket", [(0.05, -0.015), (0.05, 0.015)], dark, -0.335),
+			("cuff", [(0.08, -0.06), (0.08, 0.06)], dark, -0.26), ("collar", [(0.05, -0.01), (0.05, 0.01)], silver, -0.19)):
+		o = lathe(name, prof, col, segments=12)
+		o.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))  # axis along the arm
+		o.data.transform(Matrix.Translation(_bl(0, y, z)))
+		parts.append(o)
+	path = [(0, y, -0.19), (0, y, 0.0), (0, y, cz)]
+	for i in range(1, 15):  # from the top of the curl, over the front and round the bottom, back up
+		a = math.radians(90 - 250 * i / 14)
+		path.append((0, cy + (R + wire - 0.025) * math.sin(a), cz + (R + wire - 0.025) * math.cos(a)))
+	parts.append(tube("hook", path, wire, silver, sides=8))
+	a = math.radians(90 - 250)
+	tip = path[-1]
+	d = (0, -math.cos(a), math.sin(a))  # on along the curl: up and towards the back
+	o = point_along(lathe("tip", [(wire, 0), (0.002, 0.07)], silver, segments=8), d)
+	o.data.transform(Matrix.Translation(_bl(*tip)))
+	parts.append(o)
+	join("hand_hook", parts)
+
+
+def leg_spring():
+	"""The spring leg (worn: cylinder r 0.16, 1.0 tall, 6fd36f). Round top cap that plugs into the hip,
+	six turns of thick green coil, round bottom cap and a dark rubber foot pad. 0.32 across, 1.0 tall,
+	origin on the ground; the 0.1 cap height is a guess."""
+	green, dark, light, rubber = "6fd36f", "48a848", "9ce49c", "303038"
+	wire, R, y0, y1, turns = 0.025, 0.135, 0.14, 0.9, 6
+	steps = turns * 12
+	coil = [(R * math.sin(2 * math.pi * i / 12), y0 + (y1 - y0) * i / steps, R * math.cos(2 * math.pi * i / 12)) for i in range(steps + 1)]
+	parts = [
+		lathe("pad", [(0.14, 0.0), (0.14, 0.05)], rubber, segments=16),
+		lathe("bottom_cap", [(0.16, 0.05), (0.16, 0.14)], dark, segments=16),
+		tube("coil", coil, wire, green, sides=6),
+		lathe("top_cap", [(0.16, 0.9), (0.16, 1.0)], dark, segments=16),
+		lathe("top_plug", [(0.07, 1.0), (0.07, 1.005)], light, segments=12),
+	]
+	join("leg_spring", parts)
+
+
+MODELS = {"barrel": barrel, "grunt": grunt, "skin_rubber": skin_rubber, "skin_stitched": skin_stitched, "leg_flesh": leg_flesh, "hand_chainsaw": hand_chainsaw, "leg_robot": leg_robot, "leg_wheel": leg_wheel, "hand_fist": hand_fist, "hand_hook": hand_hook, "leg_spring": leg_spring}
 
 
 def main():

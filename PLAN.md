@@ -202,6 +202,9 @@ Status key: `[x]` done · `[~]` in progress · `[ ]` not started
         only the starting legs wear jeans (`2a3350`); a flesh leg picked up later shows bare flesh
   - [x] Chainsaw hand, robot leg and wheel leg (`hand_chainsaw`, `leg_robot`, `leg_wheel`), from the
         approved sketches on the board. Not used in play yet
+  - [x] Robot fist, hook hand and spring leg (`hand_fist`, `hand_hook`, `leg_spring`), from the
+        approved sketches on the board. Not used in play yet. Guessed sizes: hook curl 0.3 tall,
+        spring caps 0.1 (and the robot leg's 0.45 foot)
 - [ ] Animation: walk, hop, crawl, attacks per limb setup
 - [ ] Settings menu (volume, fullscreen, key rebinding), controller support
 - [ ] Tutorial room
